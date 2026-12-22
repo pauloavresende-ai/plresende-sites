@@ -20,6 +20,8 @@ if (isset($_GET['diag'])) {
     'smtp_587' => (bool)@fsockopen('127.0.0.1', 587, $en, $es, 3),
     'credenciais' => is_array(@include dirname(__DIR__, 2) . '/sites-smtp.php'),
     'log' => is_writable(dirname($LOG)),
+    'folha' => is_string(@include dirname(__DIR__, 2) . '/sites-folha.php'),
+    'curl' => function_exists('curl_init'),
   ]);
   exit;
 }
@@ -116,6 +118,39 @@ function enviar($para, $assunto, $corpo, $cab, $de, &$via) {
   $via = 'smtp: ' . $r; return false;
 }
 
+// Folha Google «Site Certo · Pedidos de site» (pasta PL RESENDE › Site Certo no Drive).
+// O endereço /exec do Apps Script fica num ficheiro FORA da pasta pública, porque o repositório é público:
+// /home/UTILIZADOR/sites-folha.php  com  <?php return 'https://script.google.com/macros/s/.../exec';
+// Instruções em apps-script/LEIA-ME.md.
+function gravar_folha(&$motivo) {
+  $url = @include dirname(__DIR__, 2) . '/sites-folha.php';
+  if (!is_string($url) || strpos($url, 'https://script.google.com/') !== 0) { $motivo = 'sem endereço'; return false; }
+  $dados = ['campanha' => campo('campanha', 40) ?: 'site'];
+  foreach (['nome','telefone','email','empresa','nif','zona','atividade','servicos','descricao','dominio_tem',
+            'dominio','site_atual','logotipo','fotos','plano','contacto','observacoes'] as $k) { $dados[$k] = campo($k); }
+  $json = json_encode($dados, JSON_UNESCAPED_UNICODE);
+  $resp = false;
+  if (function_exists('curl_init')) {
+    $c = curl_init($url);
+    curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 12, CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
+    $resp = curl_exec($c);
+    if ($resp === false) { $motivo = 'curl: ' . curl_error($c); }
+    curl_close($c);
+  } else {
+    $resp = @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'timeout' => 12,
+      'header' => "Content-Type: application/json\r\n", 'content' => $json]]));
+    if ($resp === false) { $motivo = 'sem resposta'; }
+  }
+  if ($resp === false) return false;
+  $r = json_decode($resp, true);
+  if (!empty($r['ok'])) { $motivo = 'ok'; return true; }
+  $motivo = 'resposta: ' . cortar(preg_replace('/\s+/', ' ', strip_tags((string)$resp)), 120);
+  return false;
+}
+$folha = '';
+$folhaOk = gravar_folha($folha);
+
 $cab  = "From: PL Resende Sites <{$REMETENTE}>\r\n";
 if ($email !== '') { $cab .= "Reply-To: {$email}\r\n"; }
 $cab .= "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
@@ -180,5 +215,6 @@ if ($ok && $email !== '') {
   if (!enviar($email, assunto('Recebemos o seu pedido de site · PL Resende'), $corpoCli, $cabCli, $REMETENTE, $viaCli)) { $viaCli = 'FALHOU ' . $viaCli; }
 }
 
-registar("{$empresa} | interno=" . ($ok ? 'ok via ' . $via : 'FALHOU ' . $via) . " | cliente={$viaCli}");
-echo $ok ? '{"ok":true}' : '{"ok":false}';
+registar("{$empresa} | interno=" . ($ok ? 'ok via ' . $via : 'FALHOU ' . $via) . " | cliente={$viaCli} | folha={$folha}");
+// Basta uma das vias (email ou folha) para o pedido ficar registado.
+echo ($ok || $folhaOk) ? '{"ok":true}' : '{"ok":false}';

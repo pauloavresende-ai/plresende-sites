@@ -4,6 +4,7 @@ Contexto completo (como foi feito, arquitetura, páginas, funcionalidades, preç
 
 ## Essencial
 
+- O serviço chama-se **Site Certo** («O seu site pronto, nós tratamos do resto.»), um serviço PL Resende, como a Rede Certa.
 - Este repositório é o **sites.plresende.pt** (campanhas Site novo e Loja online). O site principal **plresende.pt** é feito no **Lovable** e não tem código aqui: alterações nele fazem-se com um prompt para o Paulo colar no Lovable.
 - Páginas em HTML, CSS e JavaScript escritos à mão, um ficheiro por página, mais `enviar.php`. Corre no **cPanel** da PL Resende (não no GitHub Pages), porque o questionário precisa de PHP para enviar email.
 - Falar e escrever sempre em **português de Portugal**. Frases simples, sem jargão; tratar o cliente por «você» implícito.
@@ -24,7 +25,8 @@ Contexto completo (como foi feito, arquitetura, páginas, funcionalidades, preç
 
 - Manter as cores em variáveis no topo do `<style>` (laranja `#c44e1b`) e a letra DM Sans.
 - Verificar em computador e telemóvel (320–480 px) sem scroll horizontal.
-- Não tirar o script das datas (1/12/2026: «Black Friday» → «Campanha até 31 de dezembro»).
+- A campanha está escrita diretamente na página: «Campanha até 31 de dezembro», sem Black Friday (o script que trocava as datas saiu a 22/12/2026).
 - No formulário, manter o campo anti-spam `website`, o campo `campanha` e a alternativa por WhatsApp quando o envio falha.
+- Cada pedido fica também na folha Google **Site Certo · Pedidos de site** (Drive › PL RESENDE › Site Certo), através do Apps Script em `apps-script/`. O `enviar.php` lê o endereço `/exec` de `~/sites-folha.php`, fora da pasta pública; nunca pôr esse endereço no repositório.
 - Nunca pôr credenciais no repositório: o SMTP autenticado lê `~/sites-smtp.php`, fora da pasta pública.
 - Para testar o email no servidor: `https://sites.plresende.pt/enviar.php?diag=1` e o ficheiro `~/envios-sites.log`.

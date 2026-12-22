@@ -38,6 +38,7 @@ Cronologia:
 | 17/11, 03h41 a 05h00 | 9 commits para pôr o email do formulário a funcionar e melhorá-lo: confirmação ao cliente e registo de envios, alternativa por SMTP local e diagnóstico, mensagem final no ecrã, envio autenticado e cópia ao cliente, remetente igual à conta autenticada, AUTH LOGIN, email ao cliente em HTML com logótipo e assinatura, e mudança automática da campanha a 1 de dezembro. |
 | 20/11 | Campanha Loja online em `/lojas/`, com a PC Infor como montra, análise de mercado (Shopify, Wix, WooCommerce, agências) e produtos ilimitados ([PR #1](https://github.com/pauloavresende-ai/plresende-sites/pull/1), por aprovar). |
 | 21/11 | Esta documentação (README e CLAUDE.md). |
+| 22/12 | O serviço passa a chamar-se **Site Certo** («O seu site pronto, nós tratamos do resto.»). Sai a Black Friday: a página diz só «Campanha até 31 de dezembro». Cada pedido do questionário passa a ficar também na folha Google **Site Certo · Pedidos de site** (Drive › PL RESENDE › Site Certo). |
 
 ## 2. Arquitetura e publicação
 
@@ -64,11 +65,12 @@ avatar-email.png    avatar usado na assinatura dos emails
 .cpanel.yml         tarefas do Deploy no cPanel (copia para public_html/sites/)
 README.md           este ficheiro
 CLAUDE.md           regras de trabalho para o Claude
+apps-script/        Apps Script da folha de pedidos (não vai para o cPanel)
 lojas/index.html    landing page da campanha Loja online (no PR #1)
 lojas/img/          capturas da loja www.pcinfor.pt (no PR #1)
 ```
 
-Fora da pasta pública, no cPanel: `~/envios-sites.log` (registo de envios) e `~/sites-smtp.php` (credenciais SMTP, opcional). Nunca pôr credenciais no repositório.
+Fora da pasta pública, no cPanel: `~/envios-sites.log` (registo de envios), `~/sites-smtp.php` (credenciais SMTP, opcional) e `~/sites-folha.php` (endereço do Apps Script da folha de pedidos). Nunca pôr credenciais no repositório.
 
 ## 4. Site principal plresende.pt (Lovable)
 
@@ -110,7 +112,7 @@ Fora da pasta pública, no cPanel: `~/envios-sites.log` (registo de envios) e `~
 
 Página `index.html`, por ordem (âncoras entre parênteses):
 
-1. **Faixa Black Friday** e cabeçalho com menu (O que inclui, Como funciona, Alojamento, Preço, Pedir site) e telefone.
+1. Cabeçalho «Site Certo · Um serviço PL Resende» com menu (O que inclui, Como funciona, Alojamento, Preço, Pedir site) e telefone; faixa «Até 31 de dezembro» com os 50 % na criação.
 2. **Hero** (`#inicio`, `#preco-hero`): «Site novo para a sua empresa. Criação a metade do preço.», 699 € riscado e 349,50 € + IVA, plano 19 €/mês, botões «Pedir o meu site» e WhatsApp, e uma maqueta de um site de cliente (telemóvel, tablet e PC) com o assistente a responder às 23h40.
 3. **Porquê agora**: metade do preço, tudo tratado por nós, perto de si desde 2007.
 4. **O que está incluído** (`#incluido`): site próprio, assistente 24 h, trabalhos e pedidos, domínio e email; 1 newsletter mensal, 1 revisão mensal, RGPD e Livro de Reclamações.
@@ -123,7 +125,7 @@ Página `index.html`, por ordem (âncoras entre parênteses):
 11. **Chamada final e contactos**: WhatsApp 96 340 1241, telefone 22 201 2425, info@plresende.com, morada.
 12. **Condições gerais** (`#condicoes`, bloco que se abre) e rodapé legal.
 
-**Mudança automática de datas:** um script no fim da página compara a data do browser com 1/12/2026 e, a partir daí, troca «Black Friday · até 30 de novembro» por «Campanha até 31 de dezembro» e todas as datas 30/11 por 31/12. Não esconde nada depois de 31/12: a campanha só sai quando o Paulo pedir.
+**Datas:** desde 22/12/2026 a página diz diretamente «Campanha até 31 de dezembro» (já não há script a trocar datas nem referências à Black Friday). Não esconde nada depois de 31/12: a campanha só sai quando o Paulo pedir.
 
 ## 6. Campanha Loja online (sites.plresende.pt/lojas/)
 
@@ -148,7 +150,8 @@ O JavaScript valida os obrigatórios (`check`), muda de passo (`go`), monta o re
 - Limpa e corta cada campo; monta o email para **info@plresende.com**, enviado de **info@plresende.com** (conta do mesmo cPanel), com `Reply-To` no email do cliente.
 - Envia ao cliente um **email de confirmação em HTML** (com versão em texto) com cópia das respostas, logótipo, avatar e a assinatura geral PL Resende.
 - Tenta três vias, por ordem: `mail()` do PHP; SMTP local em 127.0.0.1 (porta 25 ou 587); SMTP autenticado (AUTH PLAIN e, se falhar, AUTH LOGIN) com as credenciais de `~/sites-smtp.php`.
-- Regista cada envio e o motivo de cada falha em `~/envios-sites.log`.
+- Antes dos emails, grava o pedido numa linha da folha Google **Site Certo · Pedidos de site** (Drive › PL RESENDE › Site Certo), através de um Apps Script (`apps-script/pedidos.gs`, instruções em `apps-script/LEIA-ME.md`). O endereço `/exec` fica em `~/sites-folha.php`, fora da pasta pública, porque o repositório é público. Basta o email ou a folha correrem bem para o cliente ver «Pedido recebido».
+- Regista cada envio e o motivo de cada falha em `~/envios-sites.log` (com `folha=ok` ou o motivo).
 - **Diagnóstico:** abrir `https://sites.plresende.pt/enviar.php?diag=1` mostra a versão do PHP, se `mail()` está ligado, se há SMTP local, se as credenciais existem e se o registo pode ser escrito.
 
 ## 8. Preços e condições
@@ -163,7 +166,7 @@ Valores sem IVA. O site principal não publica preços (só a campanha).
 | Incluído no plano | 1 revisão + 1 newsletter por mês | 5 atualizações por mês |
 | Publicação | 7 dias úteis | 10 dias úteis (com Stripe ativo) |
 
-Condições gerais (iguais nas duas): pedidos até 30/11/2026 (depois 31/12/2026); permanência de 12 ou 24 meses paga no início de cada ano; domínio registado em nome da empresa do cliente, com código de transferência se sair; site ou loja (design, código, estrutura) da PL Resende, disponibilizado como serviço enquanto o plano estiver ativo; textos, fotos, logótipo (e na loja os dados de clientes e encomendas) continuam do cliente; renovação por igual período; sem renovação, é desativado no fim do período pago. Na loja, as comissões do Stripe são cobradas ao cliente na conta dele.
+Condições gerais (iguais nas duas): pedidos até 31/12/2026; permanência de 12 ou 24 meses paga no início de cada ano; domínio registado em nome da empresa do cliente, com código de transferência se sair; site ou loja (design, código, estrutura) da PL Resende, disponibilizado como serviço enquanto o plano estiver ativo; textos, fotos, logótipo (e na loja os dados de clientes e encomendas) continuam do cliente; renovação por igual período; sem renovação, é desativado no fim do período pago. Na loja, as comissões do Stripe são cobradas ao cliente na conta dele.
 
 Preços de assistência (internos, não publicados): hora avulsa 55 €, deslocação no Grande Porto 40 €, packs de 5/10/20/30 h a 250/475/900/1.275 €. Detalhe em `contexto/pl-resende-faturacao-servicos.md` (fora do repositório).
 
